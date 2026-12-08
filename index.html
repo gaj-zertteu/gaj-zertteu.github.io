@@ -324,10 +324,10 @@ function rowsFor(role){return (DATA&&DATA[role]||[]).map(o=>{const r={};for(cons
 function bars(counts,total){const e=Object.entries(counts).sort((a,b)=>b[1]-a[1]);if(!e.length)return '<p class="note">Жауап жоқ</p>';return e.map(([k,v])=>{const p=total?Math.round(v/total*100):0;return `<div class="row"><span>${esc(k)}</span><span class="v">${v} · ${p}%</span><div class="tr"><i style="width:${p}%"></i></div></div>`}).join('')}
 function testHTML(rows){
   if(!rows.length)return '<p class="note lead2">Тест бойынша әзірге жауап жоқ.</p>';
-  const Qs=Array.from({length:24},(_,i)=>'Q'+(i+1)),idKey=rows.some(r=>r['Кітапша нөмірі'])?'Кітапша нөмірі':'Жасырын код';
+  const Qs=Array.from({length:24},(_,i)=>'Q'+(i+1)),idKey=rows.some(r=>r['Кітапша нөмірі'])?'Кітапша нөмірі':'Жасырын код',hasS=rows.some(r=>r['Балл']!==undefined&&r['Балл']!=='');
   let h='<style>.tw{overflow:auto;max-height:70vh;border:1px solid var(--line);border-radius:10px}.tt{border-collapse:collapse;font-size:13px;white-space:nowrap;width:100%}.tt th,.tt td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:6px 8px;text-align:center}.tt th:nth-child(-n+3),.tt td:nth-child(-n+3){text-align:left}.tt thead th{background:var(--soft);position:sticky;top:0;z-index:1}.tt tbody tr:hover{background:var(--panel)}</style>';
-  h+=`<section class="card"><h3>Тест жауаптары: ${rows.length}</h3><div class="tw"><table class="tt"><thead><tr><th>Уақыт</th><th>${esc(idKey)}</th><th>Тест түрі</th>${Qs.map(q=>`<th>${q}</th>`).join('')}</tr></thead><tbody>`;
-  for(const r of rows.slice().reverse())h+=`<tr><td>${esc(r['Уақыт'])}</td><td>${esc(r[idKey])}</td><td>${esc(r['Тест түрі'])}</td>${Qs.map(q=>`<td>${esc(String(r[q]??'').trim()||'–')}</td>`).join('')}</tr>`;
+  h+=`<section class="card"><h3>Тест жауаптары: ${rows.length}</h3><div class="tw"><table class="tt"><thead><tr><th>Уақыт</th><th>${esc(idKey)}</th><th>Тест түрі</th>${hasS?'<th>Балл</th><th>Деңгей</th>':''}${Qs.map(q=>`<th>${q}</th>`).join('')}</tr></thead><tbody>`;
+  for(const r of rows.slice().reverse())h+=`<tr><td>${esc(r['Уақыт'])}</td><td>${esc(r[idKey])}</td><td>${esc(r['Тест түрі'])}</td>${hasS?`<td><b>${esc(r['Балл'])}</b></td><td>${esc(r['Деңгей'])}</td>`:''}${Qs.map(q=>`<td>${esc(String(r[q]??'').trim()||'–')}</td>`).join('')}</tr>`;
   return h+'</tbody></table></div><p class="note" style="margin:8px 0 0">Жаңа жауаптар жоғарыда. Кестені Excel-ге алу үшін «CSV жүктеу» немесе «Кестені көшіру» батырмасын басыңыз.</p></section>';
 }
 function renderResults(){
