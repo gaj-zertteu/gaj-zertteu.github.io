@@ -174,7 +174,7 @@ const LIVE=!!(GS||API);
 async function apiPost(obj){const r=await fetch(API,{method:'POST',body:JSON.stringify(obj)});const j=await r.json();if(!j.ok)throw new Error(j.error||'server');return j}
 async function apiGet(params){const r=await fetch(API+'?'+new URLSearchParams(params));const j=await r.json();if(!j.ok)throw new Error(j.error||'server');return j}
 const main=document.getElementById('main');
-const ROLE={teacher:'Оқытушы',student:'Білім алушы'};
+const ROLE={teacher:'Оқытушы',student:'Білім алушы',test:'Тест'};
 const SIDE={home:['',''],teacher:['Оқытушыларға арналған бөлім','Өз кәсіби тәжірибеңізге сүйеніп жауап беріңіз.'],student:['Білім алушыларға арналған бөлім','Өз оқу тәжірибеңіз бен дағдыларыңызды бағалаңыз.'],results:['Нәтижелер','Әр сұрақ бойынша жауаптардың жиынтығы. Бұл бөлімді тек зерттеуші кілтпен ашады.']};
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let view='teacher',resRole='teacher',DATA=null,KEY='';
@@ -319,13 +319,30 @@ function load(){
 }
 function rowsFor(role){return (DATA&&DATA[role]||[]).map(o=>{const r={};for(const k in o)r[k.split(' — ')[0]]=o[k];return r})}
 function bars(counts,total){const e=Object.entries(counts).sort((a,b)=>b[1]-a[1]);if(!e.length)return '<p class="note">Жауап жоқ</p>';return e.map(([k,v])=>{const p=total?Math.round(v/total*100):0;return `<div class="row"><span>${esc(k)}</span><span class="v">${v} · ${p}%</span><div class="tr"><i style="width:${p}%"></i></div></div>`}).join('')}
+function testHTML(rows){
+  if(!rows.length)return '<p class="note lead2">Тест бойынша әзірге жауап жоқ.</p>';
+  const L=['A','B','C','D'],TC=['#1e88d6','#7cc0ec','#f5a77a','#e4572e'];
+  const G=[['Pre-test',rows.filter(r=>r['Тест түрі']==='Pre-test')],['Post-test',rows.filter(r=>r['Тест түрі']==='Post-test')]];
+  const preCodes=new Set(G[0][1].map(r=>String(r['Жасырын код']))),both=new Set(G[1][1].map(r=>String(r['Жасырын код'])).filter(c=>preCodes.has(c))).size;
+  const av=g=>{const v=g.map(r=>r['Балл']).filter(x=>x!==''&&x!=null).map(Number);return v.length?(v.reduce((a,b)=>a+b,0)/v.length).toFixed(1)+' / 24':'—'};
+  const hasScore=rows.some(r=>r['Балл']!==''&&r['Балл']!=null);
+  let h=`<div class="kpi"><div><b>${G[0][1].length}</b><span>Pre-test</span></div><div><b>${G[1][1].length}</b><span>Post-test</span></div><div><b>${both}</b><span>екеуін де тапсырған</span></div></div>`;
+  h+=`<section class="card"><h3>Орташа балл</h3><p style="margin:0">Pre-test: <b>${av(G[0][1])}</b> · Post-test: <b>${av(G[1][1])}</b></p>${hasScore?'':'<p class="note" style="margin:8px 0 0">Балл есептелмейді: серверге тесттің дұрыс жауаптарының кілті әлі қосылмаған.</p>'}</section>`;
+  h+=`<section class="card"><h3>Сұрақтар бойынша жауаптар</h3><div class="lg">${L.map((l,i)=>`<span><i style="background:${TC[i]}"></i>${l}</span>`).join('')}<span><i style="background:var(--line)"></i>жауапсыз</span></div>`;
+  for(let i=1;i<=24;i++){h+=`<div style="margin:14px 0 0"><b style="font-size:14px">Q${i}</b>`;
+    for(const[name,g]of G){if(!g.length)continue;const c=L.map(l=>g.filter(r=>String(r['Q'+i]||'').trim()===l).length),k=g.length;
+      h+=`<div class="li" style="margin:4px 0 0"><span class="m">${L.map((l,j)=>l+' '+c[j]).join(' · ')} · бос ${k-c.reduce((a,b)=>a+b,0)}</span>${name}<div class="stk">${c.map((v,j)=>`<i style="width:${v/k*100}%;background:${TC[j]}" title="${L[j]}: ${v}"></i>`).join('')}</div></div>`}
+    h+='</div>'}
+  return h+'</section>';
+}
 function renderResults(){
-  const rows=rowsFor(resRole),N=rows.length,qs=Q[resRole].filter(q=>!q.s);
-  let html=demoNote()+`<div class="box"><div class="seg" role="group">${['teacher','student'].map(r=>`<button class="btn ${r===resRole?'':'sec2'}" data-r="${r}">${ROLE[r]}</button>`).join('')}</div>`;
-  const tN=rowsFor('teacher').length,sN=rowsFor('student').length;
-  html+=`<div class="kpi"><div><b>${tN+sN}</b><span>барлық респондент</span></div><div><b>${tN}</b><span>оқытушы</span></div><div><b>${sN}</b><span>білім алушы</span></div></div>`;
+  const rows=rowsFor(resRole),N=rows.length,qs=(Q[resRole]||[]).filter(q=>!q.s);
+  let html=demoNote()+`<div class="box"><div class="seg" role="group">${['teacher','student','test'].map(r=>`<button class="btn ${r===resRole?'':'sec2'}" data-r="${r}">${ROLE[r]}</button>`).join('')}</div>`;
+  const tN=rowsFor('teacher').length,sN=rowsFor('student').length,xN=rowsFor('test').length;
+  html+=`<div class="kpi"><div><b>${tN+sN}</b><span>барлық респондент</span></div><div><b>${tN}</b><span>оқытушы</span></div><div><b>${sN}</b><span>білім алушы</span></div><div><b>${xN}</b><span>тест жауабы</span></div></div>`;
   html+=`<div class="bar" style="margin:0 0 16px"><button class="btn sec2" id="csv">CSV жүктеу</button><button class="btn sec2" id="cpy">Кестені көшіру</button>${LIVE?'<button class="btn sec2" id="rf">Жаңарту</button>':''}<span id="msg" class="note" style="margin:0"></span></div></div>`;
-  if(!N)html+='<p class="note lead2">Бұл топ бойынша әзірге жауап жоқ.</p>';
+  if(resRole==='test')html+=testHTML(rows);
+  else if(!N)html+='<p class="note lead2">Бұл топ бойынша әзірге жауап жоқ.</p>';
   else{let n=0;
     for(const q of qs){n++;let b='';
       if(q.type==='single'||q.type==='quiz'||q.type==='multi'){const c={};let ans=0;rows.forEach(r=>{const v=String(r[q.id]??'').trim();if(!v)return;ans++;(q.type==='multi'?v.split('; '):[v]).forEach(x=>c[x]=(c[x]||0)+1)});
@@ -340,7 +357,7 @@ function renderResults(){
   main.querySelectorAll('[data-r]').forEach(x=>x.onclick=()=>{resRole=x.dataset.r;renderResults()});
   const rf=document.getElementById('rf');if(rf)rf.onclick=load;
   const msg=document.getElementById('msg');
-  const table=sep=>{const raw=DATA&&DATA[resRole]||[];const h=raw.length?Object.keys(raw[0]):['Уақыт',...headers(resRole)];const c=v=>{v=String(v??'');if(sep==='\t')return v.replace(/[\t\r\n]+/g,' ');return /[",\n;]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};return [h.map(c).join(sep),...raw.map(r=>h.map(k=>c(r[k])).join(sep))].join('\r\n')};
+  const table=sep=>{const raw=DATA&&DATA[resRole]||[];const h=raw.length?Object.keys(raw[0]):['Уақыт',...(Q[resRole]?headers(resRole):[])];const c=v=>{v=String(v??'');if(sep==='\t')return v.replace(/[\t\r\n]+/g,' ');return /[",\n;]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};return [h.map(c).join(sep),...raw.map(r=>h.map(k=>c(r[k])).join(sep))].join('\r\n')};
   document.getElementById('csv').onclick=()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+table(',')],{type:'text/csv;charset=utf-8'}));a.download='gaj_'+resRole+'.csv';document.body.appendChild(a);a.click();a.remove();msg.textContent='Жүктеу басталмаса, «Кестені көшіру» батырмасын немесе Google Sheets мәзірін (Файл → Жүктеп алу → CSV) қолданыңыз.'}catch(e){msg.textContent='Жүктеу мүмкін болмады.'}};
   document.getElementById('cpy').onclick=async()=>{try{await navigator.clipboard.writeText(table('\t'));msg.textContent='Көшірілді — Excel-ге қойыңыз.'}catch(e){msg.textContent='Көшіру мүмкін болмады.'}};
 }
