@@ -321,19 +321,11 @@ function rowsFor(role){return (DATA&&DATA[role]||[]).map(o=>{const r={};for(cons
 function bars(counts,total){const e=Object.entries(counts).sort((a,b)=>b[1]-a[1]);if(!e.length)return '<p class="note">Жауап жоқ</p>';return e.map(([k,v])=>{const p=total?Math.round(v/total*100):0;return `<div class="row"><span>${esc(k)}</span><span class="v">${v} · ${p}%</span><div class="tr"><i style="width:${p}%"></i></div></div>`}).join('')}
 function testHTML(rows){
   if(!rows.length)return '<p class="note lead2">Тест бойынша әзірге жауап жоқ.</p>';
-  const L=['A','B','C','D'],TC=['#1e88d6','#7cc0ec','#f5a77a','#e4572e'];
-  const G=[['Pre-test',rows.filter(r=>r['Тест түрі']==='Pre-test')],['Post-test',rows.filter(r=>r['Тест түрі']==='Post-test')]];
-  const preCodes=new Set(G[0][1].map(r=>String(r['Жасырын код']))),both=new Set(G[1][1].map(r=>String(r['Жасырын код'])).filter(c=>preCodes.has(c))).size;
-  const av=g=>{const v=g.map(r=>r['Балл']).filter(x=>x!==''&&x!=null).map(Number);return v.length?(v.reduce((a,b)=>a+b,0)/v.length).toFixed(1)+' / 24':'—'};
-  const hasScore=rows.some(r=>r['Балл']!==''&&r['Балл']!=null);
-  let h=`<div class="kpi"><div><b>${G[0][1].length}</b><span>Pre-test</span></div><div><b>${G[1][1].length}</b><span>Post-test</span></div><div><b>${both}</b><span>екеуін де тапсырған</span></div></div>`;
-  h+=`<section class="card"><h3>Орташа балл</h3><p style="margin:0">Pre-test: <b>${av(G[0][1])}</b> · Post-test: <b>${av(G[1][1])}</b></p>${hasScore?'':'<p class="note" style="margin:8px 0 0">Балл есептелмейді: серверге тесттің дұрыс жауаптарының кілті әлі қосылмаған.</p>'}</section>`;
-  h+=`<section class="card"><h3>Сұрақтар бойынша жауаптар</h3><div class="lg">${L.map((l,i)=>`<span><i style="background:${TC[i]}"></i>${l}</span>`).join('')}<span><i style="background:var(--line)"></i>жауапсыз</span></div>`;
-  for(let i=1;i<=24;i++){h+=`<div style="margin:14px 0 0"><b style="font-size:14px">Q${i}</b>`;
-    for(const[name,g]of G){if(!g.length)continue;const c=L.map(l=>g.filter(r=>String(r['Q'+i]||'').trim()===l).length),k=g.length;
-      h+=`<div class="li" style="margin:4px 0 0"><span class="m">${L.map((l,j)=>l+' '+c[j]).join(' · ')} · бос ${k-c.reduce((a,b)=>a+b,0)}</span>${name}<div class="stk">${c.map((v,j)=>`<i style="width:${v/k*100}%;background:${TC[j]}" title="${L[j]}: ${v}"></i>`).join('')}</div></div>`}
-    h+='</div>'}
-  return h+'</section>';
+  const Qs=Array.from({length:24},(_,i)=>'Q'+(i+1)),idKey=rows.some(r=>r['Кітапша нөмірі'])?'Кітапша нөмірі':'Жасырын код';
+  let h='<style>.tw{overflow:auto;max-height:70vh;border:1px solid var(--line);border-radius:10px}.tt{border-collapse:collapse;font-size:13px;white-space:nowrap;width:100%}.tt th,.tt td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:6px 8px;text-align:center}.tt th:nth-child(-n+3),.tt td:nth-child(-n+3){text-align:left}.tt thead th{background:var(--soft);position:sticky;top:0;z-index:1}.tt tbody tr:hover{background:var(--panel)}</style>';
+  h+=`<section class="card"><h3>Тест жауаптары: ${rows.length}</h3><div class="tw"><table class="tt"><thead><tr><th>Уақыт</th><th>${esc(idKey)}</th><th>Тест түрі</th>${Qs.map(q=>`<th>${q}</th>`).join('')}</tr></thead><tbody>`;
+  for(const r of rows.slice().reverse())h+=`<tr><td>${esc(r['Уақыт'])}</td><td>${esc(r[idKey])}</td><td>${esc(r['Тест түрі'])}</td>${Qs.map(q=>`<td>${esc(String(r[q]??'').trim()||'–')}</td>`).join('')}</tr>`;
+  return h+'</tbody></table></div><p class="note" style="margin:8px 0 0">Жаңа жауаптар жоғарыда. Кестені Excel-ге алу үшін «CSV жүктеу» немесе «Кестені көшіру» батырмасын басыңыз.</p></section>';
 }
 function renderResults(){
   const rows=rowsFor(resRole),N=rows.length,qs=(Q[resRole]||[]).filter(q=>!q.s);
