@@ -1,0 +1,4 @@
+---
+layout: null
+---
+{% capture t %}{% include_relative test.html %}{% endcapture %}{{ t | replace: "let form=(params.get('f')||params.get('form')||'').toUpperCase();", "let form='A';" }}
